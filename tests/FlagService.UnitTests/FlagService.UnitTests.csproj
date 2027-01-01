@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FlagService.Api\FlagService.Api.csproj" />
+    <ProjectReference Include="..\..\src\FlagService.Sdk\FlagService.Sdk.csproj" />
   </ItemGroup>
 
 </Project>
