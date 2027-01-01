@@ -18,5 +18,41 @@ services:
       retries: 10
       start_period: 5s
 
+  fickle-a:
+    profiles: ["multi-replica"]
+    image: fickle:local
+    build:
+      context: .
+    container_name: fickle-a
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=fickle;Username=fickle;Password=${POSTGRES_PASSWORD:-fickle_dev_password}
+      Auth__UseDevPersona: "true"
+    ports:
+      - "5001:8080"
+
+  fickle-b:
+    profiles: ["multi-replica"]
+    image: fickle:local
+    build:
+      context: .
+    container_name: fickle-b
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=fickle;Username=fickle;Password=${POSTGRES_PASSWORD:-fickle_dev_password}
+      Auth__UseDevPersona: "true"
+    ports:
+      - "5002:8080"
+
 volumes:
   fickle_pgdata:
