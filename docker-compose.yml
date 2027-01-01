@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: fickle-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fickle
+      POSTGRES_USER: fickle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fickle_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - fickle_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fickle -d fickle"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  fickle:
+    image: fickle:local
+    build:
+      context: .
+    container_name: fickle-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=fickle;Username=fickle;Password=${POSTGRES_PASSWORD:-fickle_dev_password}
+      Database__MigrateOnStartup: "true"
+      Database__SeedOnStartup: "true"
+      Auth__DisableAuth: "true"
+      Auth__UseDevPersona: "true"
+    ports:
+      - "8080:8080"
+
+  fickle-a:
+    profiles: ["multi-replica"]
+    image: fickle:local
+    build:
+      context: .
+    container_name: fickle-a
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=fickle;Username=fickle;Password=${POSTGRES_PASSWORD:-fickle_dev_password}
+      Database__MigrateOnStartup: "true"
+      Auth__DisableAuth: "true"
+      Auth__UseDevPersona: "true"
+    ports:
+      - "5001:8080"
+
+  fickle-b:
+    profiles: ["multi-replica"]
+    image: fickle:local
+    build:
+      context: .
+    container_name: fickle-b
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=fickle;Username=fickle;Password=${POSTGRES_PASSWORD:-fickle_dev_password}
+      Database__MigrateOnStartup: "true"
+      Auth__DisableAuth: "true"
+      Auth__UseDevPersona: "true"
+    ports:
+      - "5002:8080"
+
+volumes:
+  fickle_pgdata:
