@@ -135,6 +135,34 @@ builder.Services.AddAuthorization(RolePolicies.Configure);
 
 var app = builder.Build();
 
+var authDisabled = BffAuthEndpoints.IsAuthDisabled(app.Configuration);
+var configuredLocalEmail = app.Configuration[BffAuthEndpoints.DefaultLocalEmailConfigKey]?.Trim();
+var localEmail = string.IsNullOrWhiteSpace(configuredLocalEmail) ? "local@fickle.local" : configuredLocalEmail;
+var configuredLocalRole = app.Configuration[BffAuthEndpoints.DefaultLocalRoleConfigKey];
+var localRole = RolePolicies.TryNormalizeRole(configuredLocalRole);
+if (localRole is null)
+{
+    if (!string.IsNullOrWhiteSpace(configuredLocalRole))
+    {
+        app.Logger.LogWarning(
+            "Invalid {ConfigKey} value '{ConfiguredRole}'. Falling back to '{FallbackRole}'.",
+            BffAuthEndpoints.DefaultLocalRoleConfigKey,
+            configuredLocalRole,
+            RolePolicies.Admin);
+    }
+
+    localRole = RolePolicies.Admin;
+}
+
+if (authDisabled)
+{
+    app.Logger.LogWarning(
+        "{ConfigKey} is enabled. All unauthenticated requests run as '{Email}' with role '{Role}' without OIDC/cookie authentication or CSRF validation. Do not enable this in untrusted environments.",
+        BffAuthEndpoints.DisableAuthConfigKey,
+        localEmail,
+        localRole);
+}
+
 var oidcAuthority = app.Configuration[BffAuthEndpoints.OidcAuthorityConfigKey];
 if (!string.IsNullOrWhiteSpace(oidcAuthority))
 {
@@ -201,14 +229,42 @@ app.UseStatusCodePages(async statusCodeContext =>
 });
 
 app.UseAuthentication();
+if (authDisabled)
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            context.User = RolePolicies.BuildPrincipal(
+                $"local:{localEmail}",
+                localEmail,
+                "Local Admin",
+                localRole,
+                "OpenAccess");
+        }
+
+        await next(context);
+    });
+}
 app.UseAuthorization();
 app.UseRateLimiter();
 
-if (app.Configuration.GetValue("Database:SeedOnStartup", false))
+var migrateOnStartup = app.Configuration.GetValue("Database:MigrateOnStartup", false);
+var seedOnStartup = app.Configuration.GetValue("Database:SeedOnStartup", false);
+if (migrateOnStartup || seedOnStartup)
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ConfigDbContext>();
-    await DatabaseSeeder.SeedAsync(dbContext, app.Configuration, app.Logger);
+    if (migrateOnStartup)
+    {
+        app.Logger.LogInformation("Applying pending EF Core database migrations (Database:MigrateOnStartup = true).");
+        await dbContext.Database.MigrateAsync();
+    }
+
+    if (seedOnStartup)
+    {
+        await DatabaseSeeder.SeedAsync(dbContext, app.Configuration, app.Logger);
+    }
 }
 
 app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }))

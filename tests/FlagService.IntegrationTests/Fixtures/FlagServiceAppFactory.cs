@@ -23,7 +23,10 @@ public static class IntegrationTestJson
     };
 }
 
-public sealed class FlagServiceAppFactory(string connectionString, bool listenerEnabled = true)
+public sealed class FlagServiceAppFactory(
+    string connectionString,
+    bool listenerEnabled = true,
+    bool disableAuth = false)
     : WebApplicationFactory<Program>
 {
     public SqlCommandTestInterceptor SqlInterceptor { get; } = new();
@@ -33,7 +36,9 @@ public sealed class FlagServiceAppFactory(string connectionString, bool listener
         builder.UseEnvironment("Development");
 
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        builder.UseSetting("Database:MigrateOnStartup", "false");
         builder.UseSetting("Database:SeedOnStartup", "false");
+        builder.UseSetting("Auth:DisableAuth", disableAuth ? "true" : "false");
         builder.UseSetting("Auth:UseDevPersona", "true");
         builder.UseSetting("Listener:Enabled", listenerEnabled ? "true" : "false");
 

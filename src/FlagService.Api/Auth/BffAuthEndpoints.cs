@@ -10,18 +10,25 @@ public sealed record AuthUserDto(
     string DisplayName,
     string Role,
     string CsrfToken,
-    bool DevAuthEnabled);
+    bool DevAuthEnabled,
+    bool AuthDisabled = false);
 
 public sealed record DevLoginRequest(string? Email, string? Role);
 
 public static class BffAuthEndpoints
 {
     public const string UseDevPersonaConfigKey = "Auth:UseDevPersona";
+    public const string DisableAuthConfigKey = "Auth:DisableAuth";
+    public const string DefaultLocalEmailConfigKey = "Auth:DefaultLocalEmail";
+    public const string DefaultLocalRoleConfigKey = "Auth:DefaultLocalRole";
     public const string OidcAuthorityConfigKey = "Auth:Oidc:Authority";
     public const string OidcSchemeName = "oidc";
 
     public static bool IsDevAuthEnabled(IHostEnvironment environment, IConfiguration configuration) =>
         environment.IsDevelopment() && configuration.GetValue(UseDevPersonaConfigKey, false);
+
+    public static bool IsAuthDisabled(IConfiguration configuration) =>
+        configuration.GetValue(DisableAuthConfigKey, false);
 
     public static bool IsSafeLocalReturnUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl) &&
@@ -35,6 +42,7 @@ public static class BffAuthEndpoints
         IConfiguration configuration)
     {
         var devAuthEnabled = IsDevAuthEnabled(environment, configuration);
+        var authDisabled = IsAuthDisabled(configuration);
         var group = app.MapGroup("/api/auth")
             .RequireRateLimiting(Observability.RateLimitPolicies.Auth);
 
@@ -48,7 +56,8 @@ public static class BffAuthEndpoints
                 actor.DisplayName,
                 actor.Role,
                 tokens.RequestToken ?? string.Empty,
-                devAuthEnabled));
+                devAuthEnabled,
+                AuthDisabled: authDisabled));
         })
         .RequireAuthorization(RolePolicies.Viewer);
 
@@ -155,7 +164,8 @@ public static class BffAuthEndpoints
                     displayName,
                     normalizedRole,
                     tokens.RequestToken ?? string.Empty,
-                    DevAuthEnabled: true));
+                    DevAuthEnabled: true,
+                    AuthDisabled: authDisabled));
             })
             .AllowAnonymous();
         }

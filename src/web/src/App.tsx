@@ -222,7 +222,13 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-3">
-            {user.devAuthEnabled && (
+            {user.authDisabled && (
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-emerald-700">
+                Open Access
+              </span>
+            )}
+
+            {!user.authDisabled && user.devAuthEnabled && (
               <div className="hidden items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 md:flex">
                 <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">
                   Dev Persona
@@ -256,16 +262,18 @@ export function App() {
               <RoleBadge role={user.role} />
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              title="Sign out"
-              aria-label="Sign out"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
+            {!user.authDisabled && (
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Sign out</span>
+              </button>
+            )}
           </div>
         </div>
       </header>

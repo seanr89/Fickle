@@ -13,13 +13,25 @@ Fickle is a self-service feature flag and typed configuration service built as a
 
 ## Local Quickstart
 
+### Option 1: One-Command Docker Quickstart (recommended)
+
+Prerequisite: **Docker**.
+
+```bash
+docker compose up -d --build
+```
+
+Open **http://localhost:8080**. The container builds the Admin SPA and .NET 10 API together, automatically applies EF Core migrations (`Database:MigrateOnStartup`), seeds default environments (`dev`, `staging`, and protected `prod` via `Database:SeedOnStartup`), and runs in instant local **Open Access** mode (`Auth:DisableAuth`) as `Admin` with no OIDC setup required.
+
+### Option 2: Run Locally from Source
+
 Prerequisites: **.NET 10 SDK**, **Node.js 24+**, and **Docker** (for local PostgreSQL).
 
 ```bash
 # 1. Start PostgreSQL 17
-docker compose up -d
+docker compose up -d postgres
 
-# 2. Restore local dotnet-ef tool and apply database migrations
+# 2. Restore local dotnet-ef tool and apply database migrations (optional in Development when Database:MigrateOnStartup=true)
 dotnet tool restore
 dotnet tool run dotnet-ef -- database update --project src/FlagService.Api
 
@@ -34,15 +46,21 @@ npm run dev
 
 The Vite dev server proxies `/api` and `/health` requests to `http://localhost:5000`. In production builds (`Dockerfile` or `npm run build` in `src/web`), static assets are emitted directly to `src/FlagService.Api/wwwroot` and served by `FlagService.Api`.
 
-Default environments (`dev`, `staging`, and protected `prod`) are seeded idempotently via `DatabaseSeeder` when `SeedDefaultEnvironments` is `true` (default in `appsettings.json`).
-
 ---
 
-## Development Persona Login
+## Startup & Auth Configuration
+
+| Setting | Production (`appsettings.json`) | Development (`appsettings.Development.json`) / `docker-compose.yml` | Purpose |
+| --- | --- | --- | --- |
+| `Auth:DisableAuth` | `false` | `true` | Enables local Open Access mode: bypasses OIDC/cookie auth and CSRF validation, running unauthenticated requests as `Auth:DefaultLocalEmail` / `Auth:DefaultLocalRole` (defaults: `local@fickle.local`, `Admin`). |
+| `Database:MigrateOnStartup` | `false` | `true` | Runs `dbContext.Database.MigrateAsync()` automatically on startup. Keep `false` in production and run `/app/efbundle` pre-deploy. |
+| `Database:SeedOnStartup` | `false` | `true` | Idempotently seeds `dev`, `staging`, and protected `prod` environments on startup when `SeedDefaultEnvironments` is `true`. |
+
+### Development Persona Login
 
 Control Plane authentication uses same-origin BFF cookies (`HttpOnly`, `SameSite=Strict`, `Secure` outside `Development`) with `X-CSRF-Token` validation on state-changing requests.
 
-When running with `ASPNETCORE_ENVIRONMENT=Development` and `Auth:UseDevPersona=true` (configured in `appsettings.Development.json`), the Admin UI provides a local persona switcher backed by `POST /api/auth/dev-login` so you can exercise all three RBAC roles without an external OIDC provider:
+When running with `ASPNETCORE_ENVIRONMENT=Development`, `Auth:DisableAuth=false`, and `Auth:UseDevPersona=true`, the Admin UI provides a local persona switcher backed by `POST /api/auth/dev-login` so you can exercise all three RBAC roles without an external OIDC provider:
 
 - **`Viewer`:** Read-only access to the environment matrix and audit log.
 - **`Editor`:** Create/update entries and edit overrides in unprotected environments (`dev`, `staging`).

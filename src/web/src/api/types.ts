@@ -18,6 +18,7 @@ export interface AuthUser {
   role: Role;
   csrfToken: string;
   devAuthEnabled?: boolean;
+  authDisabled?: boolean;
 }
 
 export interface DevLoginRequest {

@@ -88,6 +88,29 @@ public sealed class RolePoliciesAndAuthTests
         Assert.Equal(expected, BffAuthEndpoints.IsDevAuthEnabled(env, config));
     }
 
+    [Fact]
+    public void IsAuthDisabled_DefaultsFalseAndHonorsConfig()
+    {
+        var defaultConfig = new ConfigurationBuilder().Build();
+        Assert.False(BffAuthEndpoints.IsAuthDisabled(defaultConfig));
+
+        var disabledConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [BffAuthEndpoints.DisableAuthConfigKey] = "true"
+            })
+            .Build();
+        Assert.True(BffAuthEndpoints.IsAuthDisabled(disabledConfig));
+
+        var enabledConfig = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [BffAuthEndpoints.DisableAuthConfigKey] = "false"
+            })
+            .Build();
+        Assert.False(BffAuthEndpoints.IsAuthDisabled(enabledConfig));
+    }
+
     private sealed class StubHostEnvironment(string environmentName) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = environmentName;

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using FlagService.Api.Auth;
 using FlagService.Api.Domain;
 using FlagService.Api.Endpoints;
 using FlagService.IntegrationTests.Fixtures;
@@ -348,6 +349,46 @@ public sealed class EndToEndApiTests(PostgresContainerFixture fixture) : IAsyncL
             IntegrationTestJson.Options))
         {
             await editorEnv.AssertProblemDetailsAsync(HttpStatusCode.Forbidden);
+        }
+    }
+
+    [Fact]
+    public async Task DisableAuthMode_AllowsAnonymousAdminReadsAndWritesWithoutCookieOrCsrf()
+    {
+        await using var openFactory = new FlagServiceAppFactory(
+            fixture.ConnectionString,
+            listenerEnabled: true,
+            disableAuth: true);
+        await openFactory.WaitForReadyAsync();
+
+        using var anonymous = openFactory.CreateAnonymousClient();
+
+        using (var meResp = await anonymous.GetAsync("/api/auth/me"))
+        {
+            Assert.Equal(HttpStatusCode.OK, meResp.StatusCode);
+            var me = await meResp.Content.ReadFromJsonAsync<AuthUserDto>(IntegrationTestJson.Options);
+            Assert.NotNull(me);
+            Assert.True(me.AuthDisabled);
+            Assert.Equal(RolePolicies.Admin, me.Role);
+        }
+
+        using (var matrixResp = await anonymous.GetAsync("/api/admin/matrix"))
+        {
+            Assert.Equal(HttpStatusCode.OK, matrixResp.StatusCode);
+        }
+
+        using (var createResp = await anonymous.PostAsJsonAsync(
+            "/api/admin/entries",
+            new CreateEntryRequest(
+                "openaccess.test_flag",
+                ConfigKind.Flag,
+                ConfigValueType.Boolean,
+                IntegrationTestHelpers.RawJson("true"),
+                "Created in open-access mode",
+                null),
+            IntegrationTestJson.Options))
+        {
+            Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
         }
     }
 }

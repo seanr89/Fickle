@@ -137,7 +137,7 @@ public static class RolePolicies
     }
 }
 
-public sealed class CsrfValidationFilter(IAntiforgery antiforgery) : IEndpointFilter
+public sealed class CsrfValidationFilter(IAntiforgery antiforgery, IConfiguration configuration) : IEndpointFilter
 {
     public const string CsrfHeaderName = "X-CSRF-Token";
 
@@ -145,6 +145,11 @@ public sealed class CsrfValidationFilter(IAntiforgery antiforgery) : IEndpointFi
         EndpointFilterInvocationContext context,
         EndpointFilterDelegate next)
     {
+        if (BffAuthEndpoints.IsAuthDisabled(configuration))
+        {
+            return await next(context);
+        }
+
         var httpContext = context.HttpContext;
         var method = httpContext.Request.Method;
         if (HttpMethods.IsGet(method) ||
