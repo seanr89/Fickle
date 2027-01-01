@@ -121,4 +121,11 @@ public static class JsonElementHelper
 
     public static JsonElement? ParseRawNullable(string? json) =>
         json is null ? null : ParseRaw(json);
+
+    public static bool AreJsonValuesEqual(string jsonA, string jsonB)
+    {
+        using var docA = JsonDocument.Parse(jsonA);
+        using var docB = JsonDocument.Parse(jsonB);
+        return JsonElement.DeepEquals(docA.RootElement, docB.RootElement);
+    }
 }

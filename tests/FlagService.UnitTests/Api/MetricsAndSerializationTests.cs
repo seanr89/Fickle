@@ -129,4 +129,22 @@ public sealed class MetricsAndSerializationTests
         Assert.Equal(JsonValueKind.Undefined, omitted.DefaultValue.ValueKind);
         Assert.Equal(JsonValueKind.Null, explicitNull.DefaultValue.ValueKind);
     }
+
+    [Theory]
+    [InlineData("""{"a": 1, "b": 2}""", """{"b":2,"a":1}""", true)]
+    [InlineData("""{"outer": {"x": true, "y": [1, 2]}}""", """{"outer":{"y":[1,2],"x":true}}""", true)]
+    [InlineData("""{"arr": [1, 2]}""", """{"arr": [2, 1]}""", false)]
+    [InlineData("""{"a": 1}""", """{"a": 2}""", false)]
+    [InlineData("""{"a": 1}""", """{"a": "1"}""", false)]
+    [InlineData("true", "true", true)]
+    [InlineData("true", "false", false)]
+    [InlineData("42", "42", true)]
+    [InlineData("42.0", "42", true)]
+    public void AreJsonValuesEqual_ComparesStructurallyIgnoringWhitespaceAndKeyOrder(
+        string jsonA,
+        string jsonB,
+        bool expected)
+    {
+        Assert.Equal(expected, JsonElementHelper.AreJsonValuesEqual(jsonA, jsonB));
+    }
 }

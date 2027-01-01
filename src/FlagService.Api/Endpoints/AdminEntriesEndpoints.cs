@@ -192,7 +192,7 @@ public static class AdminEntriesEndpoints
             }
 
             var defaultValueChanged = hasDefaultUpdate &&
-                !string.Equals(canonicalNewDefault, entry.DefaultValue, StringComparison.Ordinal);
+                !JsonElementHelper.AreJsonValuesEqual(canonicalNewDefault!, entry.DefaultValue);
 
             if (!defaultValueChanged)
             {
