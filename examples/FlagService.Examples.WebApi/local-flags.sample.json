@@ -1,0 +1,11 @@
+{
+  "checkout.apple_pay_enabled": true,
+  "ui.banner_text": "Welcome to Fickle Examples (Local Mode)",
+  "billing.retry_limit": 3,
+  "pricing.tax_rate": 0.0825,
+  "search.ranking_weights": {
+    "titleBoost": 2.5,
+    "recencyBoost": 1.2,
+    "maxResults": 25
+  }
+}
