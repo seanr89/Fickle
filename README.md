@@ -158,6 +158,8 @@ flags.close();
 const staticFlags = FlagClient.fromStatic({ "checkout.apple_pay_enabled": true });
 ```
 
+For runnable `.NET 10` example applications (a Minimal Web API and a console query/smoke-test tool), see [examples/README.md](examples/README.md).
+
 ---
 
 ## Testing
