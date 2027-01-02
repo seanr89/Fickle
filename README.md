@@ -13,7 +13,35 @@ Fickle is a self-service feature flag and typed configuration service built as a
 
 ## Local Quickstart
 
-### Option 1: One-Command Docker Quickstart (recommended)
+### Option 1: Using `make` (recommended)
+
+Prerequisite: **Docker** (plus **.NET 10 SDK** and **Node.js 24+** for local source dev targets).
+
+Run `make` (or `make help`) to list all available commands:
+
+```bash
+# Full-stack Docker startup (PostgreSQL + API + compiled Admin SPA at http://localhost:8080)
+make up
+
+# Stop / tail logs / restart
+make down
+make logs
+make restart
+
+# Local source dev: start DB, apply migrations, and run API (:5000) + Admin SPA (:5173)
+make dev
+
+# Or run each piece separately
+make db-up
+make db-migrate
+make api
+make web
+make db-down
+```
+
+Other common targets include `make build`, `make test`, `make test-unit`, `make multi-replica-up`, and `make multi-replica-down`.
+
+### Option 2: One-Command Docker Quickstart
 
 Prerequisite: **Docker**.
 
@@ -23,7 +51,7 @@ docker compose up -d --build
 
 Open **http://localhost:8080**. The container builds the Admin SPA and .NET 10 API together, automatically applies EF Core migrations (`Database:MigrateOnStartup`), seeds default environments (`dev`, `staging`, and protected `prod` via `Database:SeedOnStartup`), and runs in instant local **Open Access** mode (`Auth:DisableAuth`) as `Admin` with no OIDC setup required.
 
-### Option 2: Run Locally from Source
+### Option 3: Run Locally from Source
 
 Prerequisites: **.NET 10 SDK**, **Node.js 24+**, and **Docker** (for local PostgreSQL).
 
@@ -36,7 +64,7 @@ dotnet tool restore
 dotnet tool run dotnet-ef -- database update --project src/FlagService.Api
 
 # 3. Run the API (serves /api/* and /health/* on http://localhost:5000)
-dotnet run --project src/FlagService.Api
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/FlagService.Api
 
 # 4. In a second terminal, run the Admin SPA dev server (http://localhost:5173)
 cd src/web
@@ -152,7 +180,7 @@ cd src/web && npm ci && npx tsc -b --noEmit && npm test && npm run build
 
 ### Multi-Replica `LISTEN/NOTIFY` Test Profile
 
-`docker-compose.yml` includes an optional `multi-replica` profile that runs two API containers (`fickle-a` on `http://localhost:5001` and `fickle-b` on `http://localhost:5002`) backed by the same PostgreSQL instance:
+`docker-compose.yml` includes an optional `multi-replica` profile that runs two API containers (`fickle-a` on `http://localhost:5001` and `fickle-b` on `http://localhost:5002`) backed by the same PostgreSQL instance. You can run `make multi-replica-up` / `make multi-replica-down`, or execute the steps manually:
 
 ```bash
 # Ensure database schema is up to date first
